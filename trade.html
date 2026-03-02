@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>MEGA IN EXCHANGE - PRO TRADING</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+body{margin:0;background:#0b0b0b;color:white;font-family:Arial}
+header{background:#111;padding:15px;text-align:center;color:gold;font-size:20px}
+.container{display:flex;flex-wrap:wrap}
+.left{flex:2;padding:20px}
+.right{flex:1;padding:20px;background:#111}
+select,input{padding:10px;margin:5px;width:95%;background:#222;color:white;border:1px solid #333}
+button{padding:10px;margin:5px;width:48%;font-weight:bold;border:none}
+.buy{background:#16c784;color:white}
+.sell{background:#ea3943;color:white}
+.limit{background:#f0b90b;color:black}
+.stop{background:#ff8800;color:black}
+.balance{margin-bottom:10px;font-size:16px}
+.green{color:#16c784}
+.red{color:#ea3943}
+table{width:100%;margin-top:10px;border-collapse:collapse;font-size:12px}
+td,th{border:1px solid #333;padding:6px;text-align:center}
+h3{color:gold;margin-top:15px}
+</style>
+</head>
+<body>
+
+<header>MEGA IN EXCHANGE - PRO TRADING</header>
+
+<div class="container">
+
+<div class="left">
+<select id="symbol" onchange="changeSymbol()">
+<option value="BTCUSDT">Bitcoin</option>
+<option value="ETHUSDT">Ethereum</option>
+<option value="SOLUSDT">Solana</option>
+<option value="XRPUSDT">XRP</option>
+<option value="DOGEUSDT">Dogecoin</option>
+</select>
+
+<div id="chart"></div>
+<script src="https://s3.tradingview.com/tv.js"></script>
+</div>
+
+<div class="right">
+
+<div class="balance">
+Balance: $<span id="balance"></span><br>
+Price: $<span id="price">Loading...</span><br>
+Portfolio Value: $<span id="totalValue">0</span>
+</div>
+
+<input type="number" id="usdAmount" placeholder="USD Amount">
+<input type="number" id="limitPrice" placeholder="Limit Price (Optional)">
+<input type="number" id="stopPrice" placeholder="Stop Loss Price (Optional)">
+
+<button class="buy" onclick="marketBuy()">Market Buy</button>
+<button class="sell" onclick="marketSell()">Market Sell</button>
+<button class="limit" onclick="limitOrder()">Place Limit</button>
+<button class="stop" onclick="stopLoss()">Set Stop Loss</button>
+
+<h3>Portfolio</h3>
+<div id="portfolio"></div>
+
+<h3>Order History</h3>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>Type</th>
+<th>Coin</th>
+<th>Price</th>
+<th>USD</th>
+</tr>
+</thead>
+<tbody id="history"></tbody>
+</table>
+
+</div>
+</div>
+
+<script>
+
+let balance = parseFloat(localStorage.getItem("balance")) || 10000;
+let portfolio = JSON.parse(localStorage.getItem("portfolio")) || {};
+let history = JSON.parse(localStorage.getItem("history")) || [];
+let currentSymbol = "BTCUSDT";
+let currentPrice = 0;
+
+document.getElementById("balance").innerText = balance;
+
+function loadChart(symbol){
+new TradingView.widget({
+"width":"100%",
+"height":500,
+"symbol":"BINANCE:"+symbol,
+"interval":"D",
+"theme":"dark",
+"container_id":"chart"
+});
+}
+loadChart(currentSymbol);
+
+function changeSymbol(){
+currentSymbol=document.getElementById("symbol").value;
+document.getElementById("chart").innerHTML="";
+loadChart(currentSymbol);
+}
+
+async function fetchPrice(){
+let res = await fetch("https://api.binance.com/api/v3/ticker/price?symbol="+currentSymbol);
+let data = await res.json();
+currentPrice=parseFloat(data.price);
+document.getElementById("price").innerText=currentPrice.toFixed(2);
+calculatePortfolioValue();
+}
+setInterval(fetchPrice,3000);
+fetchPrice();
+
+function marketBuy(){
+let usd=parseFloat(document.getElementById("usdAmount").value);
+if(usd>balance)return alert("Insufficient balance");
+let qty=usd/currentPrice;
+balance-=usd;
+portfolio[currentSymbol]=(portfolio[currentSymbol]||0)+qty;
+record("BUY",usd);
+update();
+}
+
+function marketSell(){
+let usd=parseFloat(document.getElementById("usdAmount").value);
+let qty=usd/currentPrice;
+if(!portfolio[currentSymbol]||portfolio[currentSymbol]<qty)
+return alert("Not enough coin");
+portfolio[currentSymbol]-=qty;
+balance+=usd;
+record("SELL",usd);
+update();
+}
+
+function limitOrder(){
+let limit=parseFloat(document.getElementById("limitPrice").value);
+if(currentPrice<=limit){
+marketBuy();
+}else{
+alert("Limit order waiting...");
+}
+}
+
+function stopLoss(){
+let stop=parseFloat(document.getElementById("stopPrice").value);
+if(currentPrice<=stop){
+marketSell();
+}else{
+alert("Stop loss active...");
+}
+}
+
+function record(type,usd){
+history.push({
+time:new Date().toLocaleTimeString(),
+type:type,
+coin:currentSymbol,
+price:currentPrice,
+usd:usd
+});
+}
+
+function update(){
+localStorage.setItem("balance",balance);
+localStorage.setItem("portfolio",JSON.stringify(portfolio));
+localStorage.setItem("history",JSON.stringify(history));
+document.getElementById("balance").innerText=balance.toFixed(2);
+renderPortfolio();
+renderHistory();
+calculatePortfolioValue();
+}
+
+function calculatePortfolioValue(){
+let total=balance;
+for(let coin in portfolio){
+total+=portfolio[coin]*currentPrice;
+}
+document.getElementById("totalValue").innerText=total.toFixed(2);
+}
+
+function renderPortfolio(){
+let html="";
+for(let coin in portfolio){
+let value=portfolio[coin]*currentPrice;
+let pnl=value-(portfolio[coin]*currentPrice);
+html+=coin+" : "+portfolio[coin].toFixed(4)+"<br>";
+}
+document.getElementById("portfolio").innerHTML=html;
+}
+
+function renderHistory(){
+let html="";
+history.slice().reverse().forEach(trade=>{
+html+="<tr><td>"+trade.time+"</td><td>"+trade.type+"</td><td>"+trade.coin+"</td><td>$"+trade.price+"</td><td>$"+trade.usd+"</td></tr>";
+});
+document.getElementById("history").innerHTML=html;
+}
+
+renderPortfolio();
+renderHistory();
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Dashboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+body{background:#0d0d0d;color:white;font-family:Arial;margin:0;}
+header{background:#111;padding:15px;display:flex;justify-content:space-between;}
+a{color:gold;text-decoration:none;margin-left:15px;}
+.content{padding:30px;}
+</style>
+</head>
+<body>
+
+<header>
+<div>MEGA IN EXCHANGE</div>
+<div>
+<a href="trade.html">Trade</a>
+<a href="wallet.html">Wallet</a>
+<a href="index.html">Logout</a>
+</div>
+</header>
+
+<div class="content">
+<h2>Welcome, <script>document.write(localStorage.getItem("username"))</script></h2>
+<p>Your Demo Balance: $<script>document.write(localStorage.getItem("balance"))</script></p>
+</div>
+
+</body>
+</html>

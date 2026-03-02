@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Login - Mega In Exchange</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+body{background:#0d0d0d;color:white;font-family:Arial;text-align:center;padding-top:100px;}
+input{display:block;margin:10px auto;padding:10px;width:250px;}
+button{background:gold;border:none;padding:10px 20px;}
+</style>
+</head>
+<body>
+
+<h2>Login</h2>
+
+<input type="text" placeholder="Username" id="user">
+<input type="password" placeholder="Password" id="pass">
+
+<button onclick="login()">Login</button>
+
+<script>
+function login(){
+if(
+document.getElementById("user").value === localStorage.getItem("username") &&
+document.getElementById("pass").value === localStorage.getItem("password")
+){
+window.location.href="dashboard.html";
+}else{
+alert("Invalid Login");
+}
+}
+</script>
+
+</body>
+</html>

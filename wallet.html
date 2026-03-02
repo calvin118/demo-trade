@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Wallet</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+body{background:#0d0d0d;color:white;font-family:Arial;text-align:center;padding-top:100px;}
+button{background:gold;border:none;padding:10px 20px;}
+</style>
+</head>
+<body>
+
+<h2>Demo Wallet</h2>
+<p>Balance: $<span id="bal"></span></p>
+
+<button onclick="add()">Add Demo Funds</button>
+
+<script>
+document.getElementById("bal").innerText = localStorage.getItem("balance");
+function add(){
+let b = parseInt(localStorage.getItem("balance"));
+b += 1000;
+localStorage.setItem("balance",b);
+document.getElementById("bal").innerText=b;
+}
+</script>
+
+</body>
+</html>
